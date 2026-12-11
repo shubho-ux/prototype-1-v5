@@ -3128,6 +3128,12 @@ a.rffN__sw:hover .rffN__zoom, a.rffN__sw:focus-visible .rffN__zoom{ opacity:1; v
 .p1cb__logo{ display:block; height:40px; width:auto; max-width:220px; object-fit:contain; object-position:left; margin:12px 0 12px; }
 .p1cb .p1c-head{ margin-bottom:32px; }
 
+/* Contract brands C: homepage brand cards, scrolling */
+.p1cb .p1b__grid.p1cb__track{ display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - 40px) / 2.5); gap:20px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:6px 0 10px; }
+.p1cb .p1b__grid.p1cb__track::-webkit-scrollbar{ display:none; }
+.p1cb .p1cb__track > .p1b__card{ scroll-snap-align:start; }
+@media (max-width:900px){ .p1cb .p1b__grid.p1cb__track{ grid-auto-columns:82%; } }
+
 </style>
 </head>
 <body class="is-guest">
@@ -5271,12 +5277,12 @@ PAGES.contract = () => {
 };
 /* Brands: Prototype 1 v3 option C (same as homepage), the only option kept; three brands per the Contract content */
 let P1CBR = "C"; try { P1CBR = sessionStorage.getItem("p1cbr2") || "C"; } catch (e) {} if (!["A", "B", "C"].includes(P1CBR)) P1CBR = "C";
-const p1cBrTog = () => `<div class="hx-opt p1c-bropt" role="group" aria-label="Review option: brands layout"><span>Brands</span>${[["A", "A · Logo tabs"], ["B", "B · Same as homepage"], ["C", "C · Scrolling (like Quorum in real spaces)"]].map(([v, t]) => `<button type="button" data-p1cbr="${v}" aria-pressed="${P1CBR === v}">${t}</button>`).join("")}</div>`;
+const p1cBrTog = () => `<div class="hx-opt p1c-bropt" role="group" aria-label="Review option: brands layout"><span>Brands</span>${[["A", "A · Logo tabs"], ["B", "B · Same as homepage"], ["C", "C · Same as homepage, scrolling"]].map(([v, t]) => `<button type="button" data-p1cbr="${v}" aria-pressed="${P1CBR === v}">${t}</button>`).join("")}</div>`;
 const p1cBrandsSec = () => { const tog = p1cBrTog();
-  if (P1CBR === "C") return `<section class="section p1c-brsw p1cb" aria-label="Contract solutions across our brands">${tog}<div class="wrap">
-    <div class="p1c-head"><div><p class="eyebrow">Contract solutions across our brands</p><h2>One Partner. A Complete Portfolio of Brands.</h2><p>One trade account covers every Quorum International brand and collection.</p></div>${p1Join("btn--ghost")}</div>
-    <div class="t1-pwrap p1cb__wrap"><div class="p1cb__track">${TH_BR.map((b, i) => `<article class="t1-pc p1cb__c"><figure><img src="${life(b.im)}" alt="${b.t} lighting in a styled room" loading="lazy"></figure><small>Brand · ${n2(i + 1)} / ${n2(TH_BR.length)}</small><img class="p1cb__logo" src="${LG_(b.lgD)}" alt="${b.t}"><p>${b.d}</p><a class="hx-link" href="${b.href}">Explore ${b.t} ${icon("i-right")}</a></article>`).join("")}</div>
-      <button type="button" class="t1-side t1-side--prev t1-side--pj p1cb__side" data-p1cbstep="-1" aria-label="Previous brand">${icon("i-left")}</button><button type="button" class="t1-side t1-side--next t1-side--pj p1cb__side" data-p1cbstep="1" aria-label="Next brand">${icon("i-right")}</button></div></div></section>`;
+  if (P1CBR === "C") { let h = p1cBrandsAll().replace(/<section class="([^"]*)"/, `<section class="$1 p1c-brsw p1cb"`).replace(/(<section[^>]*>)/, `$1${tog}`);
+    const m = h.match(/<div class="p1b__grid">[\s\S]*<\/div>(?=\s*<\/div>\s*<\/section>)/); if (!m) return h;
+    const g = m[0].replace('<div class="p1b__grid">', '<div class="p1b__grid p1cb__track">');
+    return h.replace(m[0], `<div class="t1-pwrap p1cb__wrap">${g}<button type="button" class="t1-side t1-side--prev t1-side--pj p1cb__side" data-p1cbstep="-1" aria-label="Previous brand">${icon("i-left")}</button><button type="button" class="t1-side t1-side--next t1-side--pj p1cb__side" data-p1cbstep="1" aria-label="Next brand">${icon("i-right")}</button></div>`); }
   if (P1CBR === "A") return p1cBrands().replace('<section class="section p1c-brands"', '<section class="section p1c-brands p1c-brsw"').replace('<div class="wrap">', `${tog}<div class="wrap">${p1dev("Logo tabs with a changing image", "load a new brand image and copy on hover, which needs WizCommerce&rsquo;s new page tool. If the tool is not ready in time, layout B is the default.")}`);
   return p1cBrandsAll().replace(/<section class="([^"]*)"/, `<section class="$1 p1c-brsw"`).replace(/(<section[^>]*>)/, `$1${tog}`); };
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-p1cbr]"); if (!b) return; P1CBR = b.dataset.p1cbr; try { sessionStorage.setItem("p1cbr2", P1CBR); } catch (er) {} const y = scrollY; render(); scrollTo(0, y); });
@@ -5695,7 +5701,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const sec = b.closest(".wts-srs"), tmp = document.createElement("div"); tmp.innerHTML = wtsSr(); sec.replaceWith(tmp.firstElementChild); });
 
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-p1cbstep]"); if (!b) return; const tr = b.parentNode.querySelector(".p1cb__track");
-  const w = tr.querySelector(".p1cb__c").offsetWidth + 24, max = tr.scrollWidth - tr.clientWidth; const d = +b.dataset.p1cbstep; let to; if (d > 0) to = tr.scrollLeft >= max - 4 ? 0 : Math.min(tr.scrollLeft + w, max); else to = tr.scrollLeft <= 4 ? max : Math.max(tr.scrollLeft - w, 0); tr.scrollTo({ left: to, behavior: "smooth" }); });
+  const w = tr.firstElementChild.offsetWidth + (parseFloat(getComputedStyle(tr).columnGap) || 20), max = tr.scrollWidth - tr.clientWidth; const d = +b.dataset.p1cbstep; let to; if (d > 0) to = tr.scrollLeft >= max - 4 ? 0 : Math.min(tr.scrollLeft + w, max); else to = tr.scrollLeft <= 4 ? max : Math.max(tr.scrollLeft - w, 0); tr.scrollTo({ left: to, behavior: "smooth" }); });
 
 /* auto-advance (Dec 12): Contract brands carousel and the Room & Finish Guide tabs layout move on by themselves.
    Each one waits while off screen or while the tab is hidden, and restarts its timer after someone uses it */
